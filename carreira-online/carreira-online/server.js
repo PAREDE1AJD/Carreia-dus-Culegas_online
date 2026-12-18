@@ -5,7 +5,7 @@ const srv=http.createServer((req,res)=>{
   if(req.url==='/healthz'){res.end('ok');return}
   res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});res.end(html);
 });
-const wss=new WebSocketServer({server:srv,path:'/ws',maxPayload:8192});
+const wss=new WebSocketServer({server:srv,path:'/ws',maxPayload:16384});
 const rooms=new Map();let nid=0;
 wss.on('connection',(ws,req)=>{
   const code=(new URL(req.url,'http://x').searchParams.get('room')||'sala1').toLowerCase().replace(/[^a-z0-9-]/g,'').slice(0,24)||'sala1';
