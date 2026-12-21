@@ -8,13 +8,13 @@ const srv=http.createServer((req,res)=>{
 const wss=new WebSocketServer({server:srv,path:'/ws',maxPayload:16384});
 const rooms=new Map();let nid=0;
 wss.on('connection',(ws,req)=>{
-  const code=(new URL(req.url,'http://x').searchParams.get('room')||'sala1').toLowerCase().replace(/[^a-z0-9-]/g,'').slice(0,24)||'sala1';
+  const code=(new URL(req.url,'http://x').searchParams.get('room')||'sala1').slice(0,40)||'sala1';
   let room=rooms.get(code);if(!room)rooms.set(code,room=new Map());
   if(room.size>=12){ws.send(JSON.stringify({t:'full'}));ws.close();return}
   const id='p'+(++nid).toString(36)+Math.random().toString(36).slice(2,6);
-  const me={ws,st:{}};room.set(id,me);
+  const me={ws,st:{}};if(!room.size)room.hostId=id;room.set(id,me);
   const all={};room.forEach((v,k)=>{all[k]=v.st});
-  ws.send(JSON.stringify({t:'hello',id,all}));
+  ws.send(JSON.stringify({t:'hello',id,all,h:room.hostId}));
   const bc=(m,except)=>{const s=JSON.stringify(m);room.forEach((v,k)=>{if(k!==except&&v.ws.readyState===1)v.ws.send(s)})};
   ws.on('message',raw=>{
     let m;try{m=JSON.parse(raw)}catch(e){return}
@@ -22,7 +22,7 @@ wss.on('connection',(ws,req)=>{
     for(const k in m.d){if(m.d[k]===null)delete me.st[k];else me.st[k]=m.d[k]}
     bc({t:'p',id,d:m.d},id);
   });
-  ws.on('close',()=>{room.delete(id);bc({t:'l',id});if(!room.size)rooms.delete(code)});
+  ws.on('close',()=>{room.delete(id);if(room.hostId===id){room.hostId=room.keys().next().value;if(room.hostId)bc({t:'h',id:room.hostId})}bc({t:'l',id});if(!room.size)rooms.delete(code)});
 });
 setInterval(()=>wss.clients.forEach(c=>c.ping()),25000);
 srv.listen(process.env.PORT||3000,()=>console.log('Rodando na porta',process.env.PORT||3000));
