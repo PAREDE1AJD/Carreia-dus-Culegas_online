@@ -10,7 +10,7 @@ const rooms=new Map();let nid=0;
 wss.on('connection',(ws,req)=>{
   const code=(new URL(req.url,'http://x').searchParams.get('room')||'sala1').slice(0,40)||'sala1';
   let room=rooms.get(code);if(!room)rooms.set(code,room=new Map());
-  if(room.size>=12){ws.send(JSON.stringify({t:'full'}));ws.close();return}
+  if(room.size>=10){ws.send(JSON.stringify({t:'full'}));ws.close();return}
   const id='p'+(++nid).toString(36)+Math.random().toString(36).slice(2,6);
   const me={ws,st:{}};if(!room.size)room.hostId=id;room.set(id,me);
   const all={};room.forEach((v,k)=>{all[k]=v.st});
